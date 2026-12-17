@@ -1,16 +1,13 @@
 export const login = {
   id: 'login', name: 'Login screen',
   blurb: 'A sign-in form with checks and an error message.',
-  used: ['nve-card', 'nve-logo', 'nve-input', 'nve-password', 'nve-checkbox', 'nve-button', 'nve-alert', 'nve-control-message'],
+  used: ['nve-card', 'nve-input', 'nve-password', 'nve-checkbox', 'nve-button', 'nve-alert', 'nve-control-message'],
   render(root) {
     root.innerHTML = `
       <div class="sample-frame">
         <nve-card>
           <nve-card-header>
-            <div nve-layout="row gap:sm align:vertical-center">
-              <nve-logo color="brand-green" aria-label="PRAVA">PR</nve-logo>
-              <h2 nve-text="heading sm medium">Welcome back</h2>
-            </div>
+            <h2 nve-text="heading sm medium">Welcome back</h2>
           </nve-card-header>
           <nve-card-content>
             <form id="login-form" class="form-grid">

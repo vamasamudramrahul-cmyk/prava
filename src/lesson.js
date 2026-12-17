@@ -1,5 +1,6 @@
 import { esc, dedent } from './data/helpers.js';
 import { isLearned, setLearned } from './store.js';
+import { htmlFile, npmCode } from './code.js';
 
 const importLine = (el) => el.imp || `import '@nvidia-elements/core/${el.mod || el.id}/define.js';`;
 
@@ -84,7 +85,13 @@ export function renderLesson(el) {
       <div class="box good"><header><span aria-hidden="true">✓</span> Do</header><div class="sample" data-do>${el.do[0]}</div><footer>${esc(el.do[1])}</footer></div>
       <div class="box bad"><header><span aria-hidden="true">✗</span> Don't</header><div class="sample" data-dont>${el.dont[0]}</div><footer>${esc(el.dont[1])}</footer></div>
     </div>
-    <details class="code"><summary>Show code</summary><pre><code data-code></code></pre></details>`;
+    <details class="code"><summary>Show code</summary>
+      <div class="code-tabs" role="group" aria-label="Code format">
+        <button type="button" class="code-tab" data-mode="html" aria-pressed="true">Full HTML file (runs as it is)</button>
+        <button type="button" class="code-tab" data-mode="npm" aria-pressed="false">For an npm project</button>
+      </div>
+      <p class="code-note" data-note></p>
+      <pre><code data-code></code></pre></details>`;
 
   const stage = art.querySelector('[data-stage]');
   const codeEl = art.querySelector('[data-code]');
@@ -93,7 +100,9 @@ export function renderLesson(el) {
   const copyBtn = art.querySelector('[data-copy]');
   const copyText$ = art.querySelector('[data-copy-text]');
 
-  const codeText = () => `${importLine(el)}\n\n${dedent(el.render(state, el.id))}`;
+  let mode = 'html';
+  const codeText = () => (mode === 'html' ? htmlFile(el, state) : npmCode(el, state, importLine(el)));
+  const notes = { html: 'Save this as index.html and open it in your browser, or use Live Server in VS Code. It needs an internet connection.', npm: 'Use this if your project already uses npm and a bundler such as Vite. Install the packages first: npm install @nvidia-elements/core @nvidia-elements/themes @nvidia-elements/styles' };
 
   const paint = () => {
     stage.innerHTML = '';
@@ -102,9 +111,15 @@ export function renderLesson(el) {
     stage.appendChild(holder.content);
     if (el.setup) { try { el.setup(stage, state); } catch (err) { console.error(`setup failed for ${el.id}`, err); } }
     codeEl.textContent = codeText();
+    art.querySelector('[data-note]').textContent = notes[mode];
+    art.querySelectorAll('[data-cell]').forEach((b) => {
+      const p = presets[+b.dataset.cell];
+      const on = Object.keys(p.set).length > 0 && Object.entries(p.set).every(([k, v]) => state[k] === v);
+      b.setAttribute('aria-pressed', String(on));
+    });
     art.querySelectorAll('[data-preset]').forEach((b) => {
       const p = presets[+b.dataset.preset];
-      const on = Object.entries(p.set).length > 0 && Object.entries(p.set).every(([k, v]) => state[k] === v);
+      const on = Object.keys(p.set).length > 0 && Object.entries(p.set).every(([k, v]) => state[k] === v);
       b.toggleAttribute('pressed', on);
       b.setAttribute('aria-pressed', String(on));
     });
@@ -136,6 +151,7 @@ export function renderLesson(el) {
     fields.addEventListener('change', onChange);
   }
 
+  art.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; art.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); codeEl.textContent = codeText(); art.querySelector('[data-note]').textContent = notes[mode]; }));
   art.querySelector('[data-reset]').addEventListener('click', () => { state = { ...defaults }; syncControls(); paint(); });
 
   copyBtn.addEventListener('click', async () => {
@@ -144,11 +160,15 @@ export function renderLesson(el) {
     setTimeout(() => { copyText$.textContent = 'Copy code'; }, 1600);
   });
 
-  art.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
-    state = { ...state, ...presets[+b.dataset.preset].set };
+  // Pressing a preset turns it on. Pressing it again turns it off (back to the defaults for those settings).
+  const isOn = (p) => Object.keys(p.set).length > 0 && Object.entries(p.set).every(([k, v]) => state[k] === v);
+  const togglePreset = (p) => {
+    if (isOn(p)) Object.keys(p.set).forEach((k) => { state[k] = defaults[k]; });
+    else state = { ...state, ...p.set };
     syncControls();
     paint();
-  }));
+  };
+  art.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => togglePreset(presets[+b.dataset.preset])));
 
   const gallery = art.querySelector('[data-gallery]');
   if (gallery) {
@@ -158,9 +178,7 @@ export function renderLesson(el) {
       fig.innerHTML = `<div class="cell-stage"></div><button type="button" class="cell-btn" data-cell="${i}">${esc(p.label)}</button>`;
       fig.querySelector('.cell-stage').innerHTML = el.render({ ...defaults, ...p.set }, el.id);
       fig.querySelector('button').addEventListener('click', () => {
-        state = { ...state, ...p.set };
-        syncControls();
-        paint();
+        togglePreset(p);
         stage.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       });
       gallery.appendChild(fig);
@@ -175,6 +193,7 @@ export function renderLesson(el) {
   learnBtn.addEventListener('click', () => { setLearned(el.id, !isLearned(el.id)); showLearned(); });
   showLearned();
 
+  if (el.lazy) el.lazy().catch((err) => console.error(`could not load ${el.id}`, err));
   blockDemoLinks(art);
   paint();
   return art;

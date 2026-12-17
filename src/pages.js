@@ -3,6 +3,7 @@ import { renderLesson } from './lesson.js';
 import { samples } from './samples/index.js';
 import { learnedCount, onLearnedChange } from './store.js';
 import { esc } from './data/helpers.js';
+import { resetI18n } from './data/foundations.js';
 
 export const pending = { scrollTo: null };
 const ids = (g) => g.elements.map((e) => e.id);
@@ -25,7 +26,7 @@ export function homePage() {
   page.innerHTML = `
     <section class="hero">
       <h1>Learn UI elements by using them.</h1>
-      <p class="lead">PRAVA shows ${total} real elements from NVIDIA Elements. Change them, break them, then copy the code.</p>
+      <p class="lead">PRAVA has ${total} lessons on NVIDIA Elements: elements, foundations and patterns. Change them, break them, then copy the code.</p>
       <div class="specimen" aria-label="A few live elements">
         <nve-button interaction="emphasis">Press me</nve-button>
         <nve-switch><label>Flip me</label><input type="checkbox" checked /></nve-switch>
@@ -58,7 +59,7 @@ export function homePage() {
       return `<a class="gcard" href="#/group/${g.id}" data-group="${g.id}">
         <span class="gicon"><nve-icon name="${g.icon}" size="lg"></nve-icon></span>
         <h3>${esc(g.name)}</h3><p>${esc(g.blurb)}</p>
-        <div class="meta"><span>${g.elements.length} elements</span><span>${n} learned</span></div>
+        <div class="meta"><span>${g.elements.length} lessons</span><span>${n} learned</span></div>
         <nve-progress-bar value="${n}" max="${g.elements.length}" aria-label="${esc(g.name)} progress"></nve-progress-bar></a>`;
     }).join('');
   };
@@ -91,7 +92,7 @@ export function groupPage(id) {
   const page = document.createElement('div');
   page.innerHTML = `
     <h1 class="page-title">${esc(g.name)}</h1>
-    <p class="lead">${esc(g.blurb)} ${g.elements.length} elements on this page.</p>
+    <p class="lead">${esc(g.blurb)} ${g.elements.length} lessons on this page.</p>
     <div class="group-progress" data-gp></div>
     <div class="lessons" data-lessons></div>
     <nav class="next-links" aria-label="Other groups" data-next></nav>`;
@@ -101,7 +102,8 @@ export function groupPage(id) {
     gp.innerHTML = `<span data-gcount>${n} of ${g.elements.length} learned</span><nve-progress-bar value="${n}" max="${g.elements.length}" aria-label="${esc(g.name)} progress" status="accent"></nve-progress-bar>`;
   };
   paint();
-  page.cleanup = onLearnedChange(paint);
+  const offLearned = onLearnedChange(paint);
+  page.cleanup = () => { offLearned(); resetI18n(); };
   const box = page.querySelector('[data-lessons]');
   g.elements.forEach((e) => box.appendChild(renderLesson(e)));
   const i = catalog.indexOf(g);

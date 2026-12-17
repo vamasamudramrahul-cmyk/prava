@@ -1,0 +1,88 @@
+"""Uses the interactive Foundations and Patterns lessons in a real browser."""
+import os
+from playwright.sync_api import sync_playwright
+BASE = os.environ.get('PRAVA_URL', 'http://127.0.0.1:4173/')
+fails = []
+def check(c, m):
+    print(('  ok   ' if c else '  FAIL ') + m)
+    if not c: fails.append(m)
+with sync_playwright() as p:
+    b = p.chromium.launch(); page = b.new_page(viewport={'width': 1300, 'height': 900}); errs = []
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    def go(g, el):
+        page.goto(f'{BASE}#/group/{g}'); page.wait_for_selector(f'#el-{el}'); page.wait_for_timeout(500); page.locator(f'#el-{el}').scroll_into_view_if_needed()
+    S = lambda el: f'#el-{el} [data-stage]'
+    ev = lambda js: page.evaluate(js)
+    # variants can be turned off again
+    go('actions', 'button'); emph = page.locator('#el-button [data-presets] [data-preset]', has_text='Emphasis')
+    emph.click(); page.wait_for_timeout(150)
+    on = emph.get_attribute('aria-pressed') == 'true' and ev("document.querySelector('#el-button [data-k=interaction]').value") == 'emphasis'
+    emph.click(); page.wait_for_timeout(150)
+    off = emph.get_attribute('aria-pressed') == 'false' and ev("document.querySelector('#el-button [data-k=interaction]').value") == 'default'
+    check(on, 'variants: pressing a variant turns it on'); check(off, 'variants: pressing it again turns it off')
+    cell = page.locator('#el-button [data-cell]', has_text='Destructive'); cell.click(); page.wait_for_timeout(150); cell.click(); page.wait_for_timeout(150)
+    check(cell.get_attribute('aria-pressed') == 'false', 'variants: the small preview boxes toggle too')
+    check(ev("getComputedStyle(document.querySelector('#el-button [data-stage]')).backgroundImage") == 'none', 'stage background is plain (no dots)')
+    # code view
+    page.locator('#el-button details.code summary').click(); page.wait_for_timeout(100)
+    check(ev("document.querySelector('#el-button [data-code]').textContent.startsWith('<!doctype html>')"), 'code view starts with a full HTML file')
+    page.locator('#el-button [data-mode=npm]').click(); page.wait_for_timeout(100)
+    check("import '@nvidia-elements/core/button/define.js'" in ev("document.querySelector('#el-button [data-code]').textContent"), 'code view: npm tab shows the import line')
+    # patterns
+    go('patterns', 'agent'); page.fill('#agent-prompt', 'Add a chart'); page.click('#agent-send'); page.wait_for_timeout(200)
+    check('Add a chart' in page.locator(S('agent') + ' [data-out]').inner_text(), 'agent: Send reports the request')
+    go('patterns', 'chat'); page.fill('#chat-in', 'hello there'); page.keyboard.press('Enter'); page.wait_for_timeout(900)
+    check(page.locator('#chat-msgs nve-chat-message').count() == 3, 'chat: my message and a reply are added')
+    go('patterns', 'search'); page.fill('#se-q', 'ri'); page.wait_for_timeout(200)
+    n1 = page.locator('#se-list li').count(); page.locator('#se-type nve-button', has_text='speech').click(); page.wait_for_timeout(200)
+    check(n1 > page.locator('#se-list li').count() > 0, f'search: typing and a filter narrow the list ({n1} -> {page.locator("#se-list li").count()})')
+    go('patterns', 'editor'); page.locator('#ed-text').click(); page.keyboard.press('Control+a'); page.click('#ed-b'); page.wait_for_timeout(150)
+    check(page.input_value('#ed-text').startswith('**'), 'editor: Bold wraps the selection')
+    go('patterns', 'keyboard-shortcut'); page.locator('.shortcut-box').focus(); page.keyboard.press('/'); page.wait_for_timeout(150)
+    check(ev("document.activeElement.id") == 'sc-search', 'keyboard shortcut: "/" focuses search')
+    page.locator('.shortcut-box').focus(); page.keyboard.press('Shift+?'); page.wait_for_timeout(150)
+    check(not ev("document.querySelector('[data-help]').hidden"), 'keyboard shortcut: "?" shows the help list')
+    go('patterns', 'onboarding'); page.click('#ob-next'); page.wait_for_timeout(150)
+    check('Step 2 of 3' in page.inner_text('#ob-title'), 'onboarding: Next moves to step 2')
+    go('patterns', 'panel-pattern'); page.locator('[data-item="Riva"]').click(); page.wait_for_timeout(150)
+    check(page.inner_text('#pn-title') == 'Riva', 'panel: choosing an item updates the panel')
+    go('patterns', 'logging'); n = page.locator('#log-list li').count(); page.click('#log-add'); page.wait_for_timeout(150)
+    check(page.locator('#log-list li').count() == n + 1, 'logging: Add log line adds a row')
+    go('patterns', 'navigation-pattern'); page.locator('[data-area="Reports"]').click(); page.locator('nve-menu-item', has_text='Details').click(); page.wait_for_timeout(150)
+    check('Reports: Details' in page.inner_text('[data-title]'), 'navigation: top bar and side menu change the page title')
+    go('patterns', 'media'); page.click('#md-play'); page.wait_for_timeout(2300)
+    check(int(page.input_value('#md-time')) >= 1, 'media: Play moves the time slider')
+    page.click('#md-play')
+    go('patterns', 'responsive')
+    wide = ev("getComputedStyle(document.querySelector('#el-responsive .full')).display"); 
+    ev("const i=document.querySelector('#el-responsive [data-k=width]'); i.value=300; i.dispatchEvent(new Event('input',{bubbles:true}))"); page.wait_for_timeout(300)
+    narrow = ev("getComputedStyle(document.querySelector('#el-responsive .full')).display")
+    check(wide != 'none' and narrow == 'none', f'responsive: buttons collapse when narrow ({wide} -> {narrow})')
+    go('patterns', 'empty-states'); check('No projects yet' in page.inner_text(S('empty-states')), 'empty states: shows the first-use message')
+    # foundations
+    go('foundations', 'virtual-list'); t0 = page.inner_text(S('virtual-list') + ' [data-out]')
+    ev("document.querySelector('#el-virtual-list nve-virtual-list').scrollTop = 4000"); page.wait_for_timeout(500)
+    t1 = page.inner_text(S('virtual-list') + ' [data-out]')
+    check(t0 != t1, f'virtual list: scrolling draws new rows ("{t0}" -> "{t1}")')
+    go('foundations', 'draggable-list')
+    hs = page.locator(S('draggable-list') + ' nve-drag-handle'); hs.nth(1).drag_to(hs.nth(0), target_position={'x': 5, 'y': 0}); page.wait_for_timeout(400)
+    check('Train model, Prepare data' in page.inner_text(S('draggable-list') + ' [data-out]'), 'draggable list: dragging re-orders the items (' + page.inner_text(S('draggable-list') + ' [data-out]') + ')')
+    go('foundations', 'view-transitions'); page.click(S('view-transitions') + ' [data-switch]'); page.wait_for_timeout(600)
+    check(not ev("document.querySelector('[data-vt]').classList.contains('list')"), 'view transitions: the layout changes')
+    go('foundations', 'animation'); page.click(S('animation') + ' [data-play]'); page.wait_for_timeout(600)
+    check(ev("document.querySelector('#el-animation .ball').classList.contains('right')"), 'animation: Play moves the ball')
+    go('foundations', 'i18n')
+    dz = lambda: ev("document.querySelector('#el-i18n nve-dropzone').shadowRoot.textContent.replace(/\\s+/g,' ')")
+    base = dz()
+    ev("const s=document.querySelector('#el-i18n select[data-k=lang]'); s.value='Español'; s.dispatchEvent(new Event('change',{bubbles:true}))"); page.wait_for_timeout(600)
+    es = dz()
+    check('rrastra' in es and es != base, f'i18n: Spanish changes the dropzone words ("{es[:40]}")')
+    page.click('#el-i18n [data-reset]'); page.wait_for_timeout(500)
+    check(dz() == base, 'i18n: Reset brings back English')
+    go('foundations', 'iconography'); ev("const i=document.querySelector('#el-iconography [data-k=q]'); i.value='arrow'; i.dispatchEvent(new Event('input',{bubbles:true}))"); page.wait_for_timeout(300)
+    check(page.locator(S('iconography') + ' .icon-tile').count() > 3, 'iconography: search filters the icons')
+    go('foundations', 'themes'); ev("const c=document.querySelector('#el-themes [data-k=compact]'); c.checked=true; c.dispatchEvent(new Event('change',{bubbles:true}))"); page.wait_for_timeout(300)
+    check('compact' in ev("document.querySelector('#el-themes [nve-theme]').getAttribute('nve-theme')"), 'themes: Compact is applied to the box')
+    check(not errs, f'no page errors {errs[:2]}')
+    b.close()
+print('INTERACTIVE OK' if not fails else 'FAILED: ' + '; '.join(fails))

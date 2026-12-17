@@ -4,7 +4,7 @@ A website that teaches UI elements to beginners. Every lesson has a live example
 
 Built with the real packages `@nvidia-elements/core`, `@nvidia-elements/themes` and `@nvidia-elements/styles`.
 
-**81 elements in 7 groups:** Buttons and actions (6), Forms and inputs (24), Feedback and status (9), Navigation (6), Overlays (7), Data display (18), Layout (11). Plus two sample screens: Login and Settings.
+**159 lessons in 9 groups:** Buttons and actions (16, including the 10 Media controls), Forms and inputs (33, including the Monaco editors and Forms guides), Feedback and status (9), Navigation (6), Overlays (7), Data display (29, including 8 Data Grid topics), Layout (16, including Viewport), Foundations (24) and Patterns (19). Plus two sample screens: Login and Settings.
 
 ## Run it
 
@@ -37,6 +37,8 @@ The tests drive a real Chromium browser with Playwright (Python). They need `pip
 tests/run.sh                          # every lesson at phone, tablet and desktop sizes
 TEST=tests/flows.py tests/run.sh      # drawer, breadcrumb, search, theme, progress, sample screens
 TEST=tests/overlays.py tests/run.sh   # dialogs, drawers, dropdowns, tooltips, toasts...
+TEST=tests/interactive.py tests/run.sh # Foundations and Patterns that react to you
+python3 tests/standalone.py           # runs every 'Full HTML file' as its own page
 ```
 
 Set `SHOTS=./shots` to choose where screenshots are saved.
@@ -57,4 +59,10 @@ Both give you a free `https://` address. (Copying to the clipboard needs `https`
 
 ## Not included yet
 
-These parts of the NVIDIA Elements docs ship in other packages and are not in the three packages above: Code Block, Code Textarea, Markdown, the Monaco editors, the Media controls, the Viewport tools, Draggable List, Scroll Box and Virtual List. Next ideas: a link for each element, and a phone / tablet / desktop preview switch.
+A few official examples that need their own scripts (for example drag-to-reorder grid rows) are skipped. Next ideas: a link for each lesson, and a phone / tablet / desktop preview switch.
+
+## The code view
+
+Each lesson has two code tabs. **Full HTML file** runs as it is: save it as `index.html` and open it in a browser (it loads Elements from the jsDelivr CDN, and Markdown and Media from esm.sh, so it needs internet). **For an npm project** shows the import line and the markup for a Vite or similar project.
+
+The scripts for the live examples are saved by `npm run gen` (it runs before every build).

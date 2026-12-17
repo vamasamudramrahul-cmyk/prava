@@ -5,8 +5,8 @@ from playwright.sync_api import sync_playwright
 BASE = os.environ.get('PRAVA_URL', 'http://127.0.0.1:4173/')
 OUT = os.environ.get('SHOTS', '/tmp/shots')
 SIZES = {'phone': (390, 844), 'tablet': (820, 1180), 'desktop': (1440, 900)}
-GROUPS = ['actions', 'forms', 'feedback', 'navigation', 'overlays', 'display', 'layout']
-NOT_ELEMENTS = {'nve-text'}
+GROUPS = os.environ.get('PRAVA_GROUPS', '').split(',') if os.environ.get('PRAVA_GROUPS') else ['actions', 'forms', 'feedback', 'navigation', 'overlays', 'display', 'layout', 'foundations', 'patterns']
+NOT_ELEMENTS = {'nve-text', 'nve-layout', 'nve-theme'}
 results, problems = [], []
 
 def note(size, el, msg):
@@ -42,7 +42,9 @@ def run(size):
                     if art.locator(sel).count() == 0: note(size, eid, f'missing {label}')
                 stage_kids = art.evaluate("a => a.querySelector('[data-stage]').children.length")
                 if stage_kids < 1: note(size, eid, 'stage is empty')
-                if tag not in NOT_ELEMENTS and not page.evaluate(f"!!customElements.get('{tag}')"): note(size, eid, f'{tag} is not registered')
+                if tag.startswith('nve-') and tag not in NOT_ELEMENTS:
+                    try: page.wait_for_function(f"!!customElements.get('{tag}')", timeout=8000)
+                    except Exception: note(size, eid, f'{tag} is not registered')
                 # live controls
                 ctl = art.locator('[data-fields] [data-k]')
                 for j in range(ctl.count()):
@@ -67,8 +69,8 @@ def run(size):
                 # copy
                 art.locator('[data-copy]').click(); page.wait_for_timeout(60)
                 clip = page.evaluate('navigator.clipboard.readText()')
-                if tag not in NOT_ELEMENTS and f'<{tag}' not in clip and eid not in ('control', 'input-group', 'list'): note(size, eid, f'copied code lacks <{tag}')
-                if 'import' not in clip and '@import' not in clip: note(size, eid, 'copied code has no import line')
+                if g not in ('foundations', 'patterns') and tag not in NOT_ELEMENTS and f'<{tag}' not in clip and eid not in ('control', 'input-group', 'list', 'markdown-css'): note(size, eid, f'copied code lacks <{tag}')
+                if not clip.startswith('<!doctype html>'): note(size, eid, 'copied code is not a full HTML file')
                 # learned
                 lb = art.locator('[data-learn]'); lb.click()
                 if lb.get_attribute('aria-pressed') != 'true': note(size, eid, 'learned toggle did not turn on')

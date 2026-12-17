@@ -10,13 +10,13 @@ const app = document.getElementById('app');
 app.innerHTML = `
   <header class="topbar">
     <nve-icon-button id="menu-btn" icon-name="menu" aria-label="Open menu" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false"></nve-icon-button>
-    <a class="brand" href="#/"><span class="brand-mark" aria-hidden="true">P</span>PRAVA</a>
+    <a class="brand" href="#/">PRAVA</a>
     <span class="spacer"></span>
     <nve-icon-button id="theme-btn" icon-name="moon" aria-label="Switch to dark mode"></nve-icon-button>
   </header>
   <div class="scrim" id="scrim"></div>
   <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Browse PRAVA" inert>
-    <div class="drawer-head"><span class="brand"><span class="brand-mark" aria-hidden="true">P</span>PRAVA</span>
+    <div class="drawer-head"><span class="brand">PRAVA</span>
       <nve-icon-button id="drawer-close" icon-name="cancel" aria-label="Close menu"></nve-icon-button></div>
     <nav class="drawer-body" aria-label="Main"></nav>
   </aside>
@@ -135,3 +135,9 @@ window.addEventListener('hashchange', render);
 onLearnedChange(() => { if (drawer.classList.contains('open')) paintDrawer(); });
 render();
 window.__prava = { total: allElements.length };
+
+// The Monaco diff editor throws this harmless message when you leave a page before it finishes comparing.
+window.addEventListener('unhandledrejection', (e) => {
+  const msg = String((e.reason && e.reason.message) || e.reason || '');
+  if (msg.includes('no diff result available')) e.preventDefault();
+});

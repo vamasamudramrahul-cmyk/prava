@@ -27,7 +27,7 @@ def run(size, p):
     page.click('#menu-btn'); page.wait_for_timeout(450)
     check(size, page.evaluate("document.getElementById('drawer').classList.contains('open')"), 'menu button opens the side drawer')
     names = page.locator('.drawer a.nav').all_inner_texts()
-    for g in ['Buttons and actions', 'Forms and inputs', 'Feedback and status', 'Navigation', 'Overlays', 'Data display', 'Layout']:
+    for g in ['Buttons and actions', 'Forms and inputs', 'Feedback and status', 'Navigation', 'Overlays', 'Data display', 'Layout', 'Foundations', 'Patterns']:
         check(size, any(g in n for n in names), f'drawer lists "{g}"')
     page.screenshot(path=f'{OUT}/{size}/drawer.png')
     page.keyboard.press('Escape'); page.wait_for_timeout(400)
@@ -39,7 +39,7 @@ def run(size, p):
     page.locator('.drawer a.nav', has_text='Forms and inputs').click(); page.wait_for_timeout(500)
     check(size, page.url.endswith('#/group/forms'), 'choosing a group opens its page')
     check(size, not page.evaluate("document.getElementById('drawer').classList.contains('open')"), 'drawer closes after choosing')
-    check(size, page.locator('.lesson').count() == 24, 'Forms page shows all 24 elements on one page')
+    check(size, page.locator('.lesson').count() == 33, 'Forms page shows all 33 lessons on one page')
     # breadcrumb
     txt = page.locator('#crumbs').inner_text().replace('\n', ' ')
     check(size, 'Home' in txt and 'Forms and inputs' in txt, f'breadcrumb shows Home > group ("{txt}")')
@@ -55,9 +55,9 @@ def run(size, p):
     # learned + progress
     page.locator('#el-tooltip [data-learn]').click()
     page.goto(BASE + '#/'); page.wait_for_selector('.gcard')
-    check(size, '1 of 81 learned' in page.locator('[data-total]').inner_text(), 'progress shows 1 of 81 learned')
+    check(size, '1 of 159 learned' in page.locator('[data-total]').inner_text(), 'progress shows 1 of 159 learned')
     page.reload(); page.wait_for_selector('.gcard')
-    check(size, '1 of 81 learned' in page.locator('[data-total]').inner_text(), 'progress is saved on the device')
+    check(size, '1 of 159 learned' in page.locator('[data-total]').inner_text(), 'progress is saved on the device')
     # samples
     page.goto(BASE + '#/samples/login'); page.wait_for_selector('#login-form')
     check(size, page.evaluate("document.getElementById('login-submit').hasAttribute('disabled')"), 'login button is off while the form is empty')

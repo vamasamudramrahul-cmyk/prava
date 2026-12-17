@@ -5,5 +5,7 @@ export const groups = [
   { id: 'navigation', name: 'Navigation', icon: 'signpost', blurb: 'Help people find their way: tabs, menus, steps, trees.' },
   { id: 'overlays', name: 'Overlays', icon: 'layers', blurb: 'Content that appears on top: dialogs, drawers, tooltips.' },
   { id: 'display', name: 'Data display', icon: 'chart-bar', blurb: 'Show information: tables, badges, gauges, formatted values.' },
-  { id: 'layout', name: 'Layout', icon: 'template', blurb: 'Containers that organise a page: cards, pages, workspaces.' }
+  { id: 'layout', name: 'Layout', icon: 'template', blurb: 'Containers that organise a page: cards, pages, workspaces.' },
+  { id: 'foundations', name: 'Foundations', icon: 'color-palette', blurb: 'The shared basics: type, icons, themes, tokens, layout and more.' },
+  { id: 'patterns', name: 'Patterns', icon: 'category-list', blurb: 'Whole screens built from elements: chat, search, dashboards and more.' }
 ];
